@@ -289,9 +289,9 @@ namespace Microsoft.SqlTools.ServiceLayer.SchemaCompare
 
                 await requestContext.SendResult(new SchemaComparePublishProjectResult()
                 {
-                    ChangedFiles = coreOp.PublishResult.ChangedFiles,
-                    AddedFiles = coreOp.PublishResult.AddedFiles,
-                    DeletedFiles = coreOp.PublishResult.DeletedFiles,
+                    ChangedFiles = coreOp.ChangedFiles,
+                    AddedFiles = coreOp.AddedFiles,
+                    DeletedFiles = coreOp.DeletedFiles,
                     Success = true,
                     ErrorMessage = coreOp.ErrorMessage
                 });
