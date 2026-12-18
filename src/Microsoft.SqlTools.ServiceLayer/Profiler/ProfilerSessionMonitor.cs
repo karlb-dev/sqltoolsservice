@@ -87,19 +87,32 @@ namespace Microsoft.SqlTools.ServiceLayer.Profiler
                 if (!this.allViewers.TryGetValue(viewerId, out viewer))
                 {
                     viewer = new Viewer(viewerId, true, session.Id);
-                    allViewers.Add(viewerId, viewer);
                 }
                 else
                 {
+                    // A viewer that moves to another session stops receiving the old session's events
+                    if (!viewer.xeSessionId.Equals(session.Id)
+                        && this.sessionViewers.TryGetValue(viewer.xeSessionId, out List<string> previousViewers))
+                    {
+                        previousViewers.Remove(viewerId);
+                    }
+
                     viewer.active = true;
                     viewer.xeSessionId = session.Id;
                 }
 
-                // add viewer to XEvent session viewers
+                // Viewer is a struct, so store the updated copy
+                this.allViewers[viewerId] = viewer;
+
+                // add viewer to XEvent session viewers. The same viewer can start the session it already
+                // watches (for example create, then start), and must still get each event once.
                 List<string> viewers;
                 if (this.sessionViewers.TryGetValue(session.Id, out viewers))
                 {
-                    viewers.Add(viewerId);
+                    if (!viewers.Contains(viewerId))
+                    {
+                        viewers.Add(viewerId);
+                    }
                 }
                 else
                 {
@@ -270,6 +283,14 @@ namespace Microsoft.SqlTools.ServiceLayer.Profiler
                     finally
                     {
                         session.ExitProcessing();
+                    }
+
+                    // An event, or the end of the stream, that arrived after the last empty read above found
+                    // this session still processing, so its callback scheduled nothing. Check again now that
+                    // processing has ended, or it would wait in the buffer until the next event.
+                    if (session.HasPendingEvents || session.Completed)
+                    {
+                        ProcessSession(session);
                     }
                 });
             }
