@@ -156,19 +156,17 @@ namespace Microsoft.SqlTools.LanguageService.LanguageServices.Completion
                     {
                         if (currentIndex == tokenIndex)
                         {
-                            // push all parent tokens until we hit whitespace
+                            // push all parent tokens until we hit whitespace or the start of the document
                             int parentIndex = currentIndex;
-                            while (true)
+                            while (parentIndex >= 0)
                             {
-                                if (scriptParseInfo.ParseResult.Script.TokenManager.GetToken(parentIndex).Type != "LEX_WHITE")
-                                {
-                                    parentTokens.Enqueue(scriptParseInfo.ParseResult.Script.TokenManager.GetToken(parentIndex));
-                                    parentIndex--;
-                                }
-                                else
+                                Token parentToken = scriptParseInfo.ParseResult.Script.TokenManager.GetToken(parentIndex);
+                                if (parentToken == null || parentToken.Type == "LEX_WHITE")
                                 {
                                     break;
                                 }
+                                parentTokens.Enqueue(parentToken);
+                                parentIndex--;
                             }
                         }
                         else if (currentIndex > tokenIndex)
