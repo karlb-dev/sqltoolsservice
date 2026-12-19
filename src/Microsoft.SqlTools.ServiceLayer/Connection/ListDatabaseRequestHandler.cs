@@ -89,11 +89,8 @@ namespace Microsoft.SqlTools.ServiceLayer.Connection
                 }
                 catch (Microsoft.Data.SqlClient.SqlException ex)
                 {
-                    // Retry when login attempt failed.
-                    // https://learn.microsoft.com/sql/relational-databases/errors-events/mssqlserver-18456-database-engine-error
-                    // 40532: Cannot open server "%.*ls" requested by the login. The login failed.
-                    // https://learn.microsoft.com/sql/relational-databases/errors-events/database-engine-events-and-errors-31000-to-41399
-                    if (i != databasesToTry.Count - 1 && (ex.Number == 18456 || ex.Number == 40532))
+                    // Retry against the original database when the login can't use master.
+                    if (i != databasesToTry.Count - 1 && IsDatabaseAccessError(ex))
                     {
                         Logger.Information(string.Format("Failed to get database list from database '{0}', will fallback to original database.", databasesToTry[i]));
                         continue;
@@ -132,7 +129,7 @@ namespace Microsoft.SqlTools.ServiceLayer.Connection
                 }
                 catch (Microsoft.Data.SqlClient.SqlException ex)
                 {
-                    if (i != databasesToTry.Count - 1 && (ex.Number == 18456 || ex.Number == 40532))
+                    if (i != databasesToTry.Count - 1 && IsDatabaseAccessError(ex))
                     {
                         Logger.Information(string.Format("Failed to get database list from database '{0}', will fallback to original database.", databasesToTry[i]));
                         continue;
@@ -144,6 +141,35 @@ namespace Microsoft.SqlTools.ServiceLayer.Connection
                 }
             }
             return response;
+        }
+
+        /// <summary>
+        /// Error numbers that mean the login can't open or use the database it tried, so the list
+        /// should be read from the connection's own database instead.
+        /// 916: The server principal is not able to access the database under the current security context.
+        /// 4060: Cannot open database requested by the login. The login failed.
+        /// 18456: Login failed for user.
+        /// 40532: Cannot open server requested by the login. The login failed.
+        /// </summary>
+        private static readonly HashSet<int> DatabaseAccessErrorNumbers = new HashSet<int> { 916, 4060, 18456, 40532 };
+
+        /// <summary>
+        /// SqlException.Number only reports the first error, so check every error in the exception.
+        /// </summary>
+        internal static bool IsDatabaseAccessError(Microsoft.Data.SqlClient.SqlException ex)
+        {
+            if (DatabaseAccessErrorNumbers.Contains(ex.Number))
+            {
+                return true;
+            }
+            foreach (Microsoft.Data.SqlClient.SqlError error in ex.Errors)
+            {
+                if (DatabaseAccessErrorNumbers.Contains(error.Number))
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private async Task<T[]> GetResultsAsync(
