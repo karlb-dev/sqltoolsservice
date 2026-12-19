@@ -2287,6 +2287,7 @@
 			<xsd:enumeration value="Window Aggregate" />
 			<xsd:enumeration value="Key Lookup" />
 			<xsd:enumeration value="Extensible Column Store Scan" />
+			<xsd:enumeration value="Vector Index Seek" />
 		</xsd:restriction>
 	</xsd:simpleType>
 	<xsd:simpleType name="PhysicalOpType">
@@ -2438,6 +2439,7 @@
       <xsd:enumeration value="Window Spool" />
       <xsd:enumeration value="Key Lookup" />
       <xsd:enumeration value="Extensible Column Store Scan" />
+      <xsd:enumeration value="Vector Index Seek" />
     </xsd:restriction>
   </xsd:simpleType>
   <xsd:complexType name="SetOptionsType">

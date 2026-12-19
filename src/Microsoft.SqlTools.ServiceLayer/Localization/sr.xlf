@@ -3309,6 +3309,11 @@
         <target state="new">Index Seek</target>
         <note> Logical operator</note>
       </trans-unit>
+      <trans-unit id="LogicalOpVectorIndexSeek">
+        <source>Vector Index Seek</source>
+        <target state="new">Vector Index Seek</target>
+        <note> Logical operator</note>
+      </trans-unit>
       <trans-unit id="LogicalOpRemoteScan">
         <source>Remote Scan</source>
         <target state="new">Remote Scan</target>
@@ -4197,6 +4202,16 @@
       <trans-unit id="IndexSeekDescription">
         <source>Scan a particular range of rows from a nonclustered index.</source>
         <target state="new">Scan a particular range of rows from a nonclustered index.</target>
+        <note> Operator description</note>
+      </trans-unit>
+      <trans-unit id="VectorIndexSeek">
+        <source>Vector Index Seek</source>
+        <target state="new">Vector Index Seek</target>
+        <note> Operator name</note>
+      </trans-unit>
+      <trans-unit id="VectorIndexSeekDescription">
+        <source>Find the rows nearest to a query vector by using a vector index.</source>
+        <target state="new">Find the rows nearest to a query vector by using a vector index.</target>
         <note> Operator description</note>
       </trans-unit>
       <trans-unit id="ColumnstoreIndexScan">

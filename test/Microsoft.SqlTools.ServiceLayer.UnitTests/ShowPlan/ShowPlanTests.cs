@@ -345,6 +345,58 @@ namespace Microsoft.SqlTools.ServiceLayer.UnitTests.ShowPlan
             Assert.AreEqual(1, graphs.Length, "exactly one graph should be parsed");
         }
 
+        [Test]
+        public void ParseShowPlanWithVectorIndexSeek_DoesNotThrow()
+        {
+            // Regression test for https://github.com/microsoft/vscode-mssql/issues/22146
+            // Plans that use a vector index emit PhysicalOp/LogicalOp="Vector Index Seek";
+            // deserialization used to fail with "'Vector Index Seek' is not a valid value for PhysicalOpType".
+            const string xml = @"<?xml version=""1.0"" encoding=""utf-16""?>
+<ShowPlanXML Version=""1.564"" Build=""17.0.1000.0"" xmlns=""http://schemas.microsoft.com/sqlserver/2004/07/showplan"">
+  <BatchSequence>
+    <Batch>
+      <Statements>
+        <StmtSimple StatementCompId=""1"" StatementEstRows=""5"" StatementId=""1""
+                    StatementOptmLevel=""FULL"" StatementSubTreeCost=""0.003"" StatementText=""SELECT TOP 5 Id FROM dbo.repro_vec_showplan""
+                    StatementType=""SELECT"">
+          <QueryPlan CachedPlanSize=""16"" CompileTime=""1"" CompileCPU=""1"" CompileMemory=""224"">
+            <RelOp AvgRowSize=""11"" EstimateCPU=""0.0001"" EstimateIO=""0.003"" EstimateRebinds=""0""
+                   EstimateRewinds=""0"" EstimatedExecutionMode=""Row"" EstimateRows=""5""
+                   LogicalOp=""Vector Index Seek"" NodeId=""0"" Parallel=""false"" PhysicalOp=""Vector Index Seek""
+                   EstimatedTotalSubtreeCost=""0.003"">
+              <OutputList />
+              <IndexScan Ordered=""false"" ForcedIndex=""false"" ForceSeek=""false"" NoExpandHint=""false"">
+                <Object Database=""[testdb]"" Schema=""[dbo]"" Table=""[repro_vec_showplan]"" Index=""[ix_vec]"" />
+              </IndexScan>
+            </RelOp>
+          </QueryPlan>
+        </StmtSimple>
+      </Statements>
+    </Batch>
+  </BatchSequence>
+</ShowPlanXML>";
+
+            ShowPlanGraph[] graphs = null;
+            Assert.DoesNotThrow(() => graphs = ShowPlanGraph.ParseShowPlanXML(xml, ShowPlanType.Unknown),
+                "Deserializing a showplan with a Vector Index Seek operator should not throw");
+            Assert.NotNull(graphs, "parsed graphs should not be null");
+            Assert.AreEqual(1, graphs.Length, "exactly one graph should be parsed");
+            var operatorNames = new List<string>();
+            var pending = new Stack<Node>();
+            pending.Push(graphs[0].Root);
+            while (pending.Count > 0)
+            {
+                Node node = pending.Pop();
+                operatorNames.Add(node.Operation.DisplayName);
+                foreach (Node child in node.Children)
+                {
+                    pending.Push(child);
+                }
+            }
+            CollectionAssert.Contains(operatorNames, "Vector Index Seek",
+                "the plan should contain the Vector Index Seek operator by name");
+        }
+
         private void ReadFile(string fileName)
         {
             Assembly assembly = Assembly.GetAssembly(typeof(ShowPlanXMLTests));

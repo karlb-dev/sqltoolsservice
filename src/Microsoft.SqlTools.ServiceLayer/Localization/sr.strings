@@ -1147,6 +1147,8 @@ LogicalOpIndexScan = Index Scan
 ; Logical operator
 LogicalOpIndexSeek = Index Seek
 ; Logical operator
+LogicalOpVectorIndexSeek = Vector Index Seek
+; Logical operator
 LogicalOpRemoteScan = Remote Scan
 ; Logical operator
 LogicalOpRemoteIndexScan = Remote Index Scan
@@ -1493,6 +1495,10 @@ IndexScanDescription = Scan a nonclustered index, entirely or only a range.
 IndexSeek = Index Seek
 ; Operator description
 IndexSeekDescription = Scan a particular range of rows from a nonclustered index.
+; Operator name
+VectorIndexSeek = Vector Index Seek
+; Operator description
+VectorIndexSeekDescription = Find the rows nearest to a query vector by using a vector index.
 ; Operator name
 ColumnstoreIndexScan = Columnstore Index Scan
 ; Operator description

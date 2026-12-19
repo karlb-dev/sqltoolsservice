@@ -4327,6 +4327,14 @@ namespace Microsoft.SqlTools.ServiceLayer
             }
         }
 
+        public static string LogicalOpVectorIndexSeek
+        {
+            get
+            {
+                return Keys.GetString(Keys.LogicalOpVectorIndexSeek);
+            }
+        }
+
         public static string LogicalOpRemoteScan
         {
             get
@@ -5700,6 +5708,22 @@ namespace Microsoft.SqlTools.ServiceLayer
             get
             {
                 return Keys.GetString(Keys.IndexSeekDescription);
+            }
+        }
+
+        public static string VectorIndexSeek
+        {
+            get
+            {
+                return Keys.GetString(Keys.VectorIndexSeek);
+            }
+        }
+
+        public static string VectorIndexSeekDescription
+        {
+            get
+            {
+                return Keys.GetString(Keys.VectorIndexSeekDescription);
             }
         }
 
@@ -12826,6 +12850,9 @@ namespace Microsoft.SqlTools.ServiceLayer
             public const string LogicalOpIndexSeek = "LogicalOpIndexSeek";
 
 
+            public const string LogicalOpVectorIndexSeek = "LogicalOpVectorIndexSeek";
+
+
             public const string LogicalOpRemoteScan = "LogicalOpRemoteScan";
 
 
@@ -13355,6 +13382,12 @@ namespace Microsoft.SqlTools.ServiceLayer
 
 
             public const string IndexSeekDescription = "IndexSeekDescription";
+
+
+            public const string VectorIndexSeek = "VectorIndexSeek";
+
+
+            public const string VectorIndexSeekDescription = "VectorIndexSeekDescription";
 
 
             public const string ColumnstoreIndexScan = "ColumnstoreIndexScan";

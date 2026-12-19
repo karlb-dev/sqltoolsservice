@@ -2505,6 +2505,10 @@
     <value>Index Seek</value>
     <comment> Logical operator</comment>
   </data>
+  <data name="LogicalOpVectorIndexSeek" xml:space="preserve">
+    <value>Vector Index Seek</value>
+    <comment> Logical operator</comment>
+  </data>
   <data name="LogicalOpRemoteScan" xml:space="preserve">
     <value>Remote Scan</value>
     <comment> Logical operator</comment>
@@ -3216,6 +3220,14 @@
   </data>
   <data name="IndexSeekDescription" xml:space="preserve">
     <value>Scan a particular range of rows from a nonclustered index.</value>
+    <comment> Operator description</comment>
+  </data>
+  <data name="VectorIndexSeek" xml:space="preserve">
+    <value>Vector Index Seek</value>
+    <comment> Operator name</comment>
+  </data>
+  <data name="VectorIndexSeekDescription" xml:space="preserve">
+    <value>Find the rows nearest to a query vector by using a vector index.</value>
     <comment> Operator description</comment>
   </data>
   <data name="ColumnstoreIndexScan" xml:space="preserve">

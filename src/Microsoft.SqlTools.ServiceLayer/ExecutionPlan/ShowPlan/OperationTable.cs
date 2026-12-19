@@ -123,6 +123,8 @@ namespace Microsoft.SqlTools.ServiceLayer.ExecutionPlan.ShowPlan
                 new Operation("ColumnstoreIndexScan",   SR.Keys.ColumnstoreIndexScan,   SR.Keys.ColumnstoreIndexScanDescription,    "columnstoreIndexScan"),
                 new Operation("ColumnstoreIndexUpdate", SR.Keys.ColumnstoreIndexUpdate, SR.Keys.ColumnstoreIndexUpdateDescription,  "columnstoreIndexUpdate"),
                 new Operation("IndexSeek",              SR.Keys.IndexSeek,              SR.Keys.IndexSeekDescription,               "indexSeek"),
+                // Vector index seeks reuse the index seek icon.
+                new Operation("VectorIndexSeek",        SR.Keys.VectorIndexSeek,        SR.Keys.VectorIndexSeekDescription,         "indexSeek"),
                 new Operation("IndexSpool",             SR.Keys.IndexSpool,             SR.Keys.IndexSpoolDescription,              "indexSpool"),
                 new Operation("IndexUpdate",            SR.Keys.IndexUpdate,            SR.Keys.IndexUpdateDescription,             "indexUpdate"),
                 new Operation("InsertedScan",           SR.Keys.InsertedScan,           SR.Keys.InsertedScanDescription,            "insertedScan"),
@@ -269,6 +271,7 @@ namespace Microsoft.SqlTools.ServiceLayer.ExecutionPlan.ShowPlan
                 new Operation("GatherStreams",          SR.Keys.LogicalOpGatherStreams, SR.Keys.GatherStreamsDescription, "parallelism"),
                 new Operation("IndexScan",              SR.Keys.LogicalOpIndexScan),
                 new Operation("IndexSeek",              SR.Keys.LogicalOpIndexSeek),
+                new Operation("VectorIndexSeek",        SR.Keys.LogicalOpVectorIndexSeek),
                 new Operation("InnerApply",             SR.Keys.LogicalOpInnerApply),
                 new Operation("InnerJoin",              SR.Keys.LogicalOpInnerJoin),
                 new Operation("Insert",                 SR.Keys.LogicalOpInsert),

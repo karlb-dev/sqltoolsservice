@@ -5217,6 +5217,10 @@ namespace Microsoft.SqlTools.ServiceLayer.ExecutionPlan.ShowPlan {
         /// <remarks/>
         [System.Xml.Serialization.XmlEnumAttribute("Extensible Column Store Scan")]
         ExtensibleColumnStoreScan,
+        
+        /// <remarks/>
+        [System.Xml.Serialization.XmlEnumAttribute("Vector Index Seek")]
+        VectorIndexSeek,
     }
     
     /// <remarks/>
@@ -10640,6 +10644,10 @@ namespace Microsoft.SqlTools.ServiceLayer.ExecutionPlan.ShowPlan {
         /// <remarks/>
         [System.Xml.Serialization.XmlEnumAttribute("Extensible Column Store Scan")]
         ExtensibleColumnStoreScan,
+        
+        /// <remarks/>
+        [System.Xml.Serialization.XmlEnumAttribute("Vector Index Seek")]
+        VectorIndexSeek,
     }
     
     /// <remarks/>
