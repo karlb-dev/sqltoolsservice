@@ -469,44 +469,63 @@ namespace Microsoft.SqlTools.LanguageService.LanguageServices
         /// <returns></returns>
         internal async Task HandleCompletionExtLoadRequest(CompletionExtensionParams param, RequestContext<bool> requestContext)
         {
-            //register the new assembly
-            var serviceProvider = (ExtensionServiceProvider)ServiceHostInstance.ServiceProvider;
-            var assembly = AssemblyLoadContext.Default.LoadFromAssemblyPath(param.AssemblyPath);
-            var assemblies = new Assembly[] { assembly };
-            serviceProvider.AddAssembliesToConfiguration<ICompletionExtension>(assemblies);
-            foreach (var ext in serviceProvider.GetServices<ICompletionExtension>())
+            try
             {
-                var cancellationTokenSource = new CancellationTokenSource(ExtensionLoadingTimeout);
-                var cancellationToken = cancellationTokenSource.Token;
-                string extName = ext.Name;
-                string extTypeName = ext.GetType().FullName;
-                if (extTypeName != param.TypeName)
+                //register the new assembly
+                var serviceProvider = (ExtensionServiceProvider)ServiceHostInstance.ServiceProvider;
+                var assembly = AssemblyLoadContext.Default.LoadFromAssemblyPath(param.AssemblyPath);
+                var assemblies = new Assembly[] { assembly };
+                serviceProvider.AddAssembliesToConfiguration<ICompletionExtension>(assemblies);
+                foreach (var ext in serviceProvider.GetServices<ICompletionExtension>())
                 {
-                    continue;
+                    var cancellationTokenSource = new CancellationTokenSource(ExtensionLoadingTimeout);
+                    var cancellationToken = cancellationTokenSource.Token;
+                    string extName = ext.Name;
+                    string extTypeName = ext.GetType().FullName;
+                    if (extTypeName != param.TypeName)
+                    {
+                        continue;
+                    }
+
+                    if (!CheckIfAssemblyShouldBeLoaded(param.AssemblyPath, extTypeName))
+                    {
+                        await requestContext.SendError(string.Format("Skip loading {0} because it's already loaded", param.AssemblyPath));
+                        return;
+                    }
+
+                    await ext.Initialize(param.Properties, cancellationToken).WithTimeout(ExtensionLoadingTimeout);
+                    cancellationTokenSource.Dispose();
+                    if (!string.IsNullOrEmpty(extName))
+                    {
+                        completionExtensions[extName] = ext;
+                        await requestContext.SendResult(true);
+                        return;
+                    }
+                    else
+                    {
+                        await requestContext.SendError(string.Format("Skip loading an unnamed completion extension from {0}", param.AssemblyPath));
+                        return;
+                    }
                 }
 
-                if (!CheckIfAssemblyShouldBeLoaded(param.AssemblyPath, extTypeName))
-                {
-                    await requestContext.SendError(string.Format("Skip loading {0} because it's already loaded", param.AssemblyPath));
-                    return;
-                }
-
-                await ext.Initialize(param.Properties, cancellationToken).WithTimeout(ExtensionLoadingTimeout);
-                cancellationTokenSource.Dispose();
-                if (!string.IsNullOrEmpty(extName))
-                {
-                    completionExtensions[extName] = ext;
-                    await requestContext.SendResult(true);
-                    return;
-                }
-                else
-                {
-                    await requestContext.SendError(string.Format("Skip loading an unnamed completion extension from {0}", param.AssemblyPath));
-                    return;
-                }
+                await requestContext.SendError(string.Format("Couldn't discover completion extension with type {0} in {1}", param.TypeName, param.AssemblyPath));
             }
-
-            await requestContext.SendError(string.Format("Couldn't discover completion extension with type {0} in {1}", param.TypeName, param.AssemblyPath));
+            catch (ReflectionTypeLoadException ex)
+            {
+                // The extension was built against types this version of SQL Tools Service no longer has
+                // (for example an old completion plug-in from a deprecated extension). Skip it.
+                string loaderErrors = string.Join("; ", (ex.LoaderExceptions ?? Array.Empty<Exception>())
+                    .Where(e => e != null)
+                    .Select(e => e.Message)
+                    .Distinct());
+                Logger.Error($"Completion extension {param.AssemblyPath} is not compatible with this version of SQL Tools Service and was not loaded: {loaderErrors}");
+                await requestContext.SendError(string.Format("Completion extension {0} is not compatible with this version of SQL Tools Service and was not loaded. {1}", param.AssemblyPath, loaderErrors));
+            }
+            catch (Exception ex)
+            {
+                Logger.Error($"Failed to load completion extension {param.AssemblyPath}: {ex}");
+                await requestContext.SendError(string.Format("Failed to load completion extension {0}: {1}", param.AssemblyPath, ex.Message));
+            }
         }
 
         /// <summary>

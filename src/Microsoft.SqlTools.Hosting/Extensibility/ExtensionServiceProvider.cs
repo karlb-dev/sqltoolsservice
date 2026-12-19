@@ -120,14 +120,20 @@ namespace Microsoft.SqlTools.Extensibility
         {
             Validate.IsNotNull(nameof(assemblies), assemblies);
             var previousConfig = config;
-            this.config = conventions =>
+            Func<ConventionBuilder, ContainerConfiguration> newConfig = conventions =>
             {
                 // Chain in the existing configuration function's result, then include additional
                 // assemblies
                 ContainerConfiguration containerConfig = previousConfig(conventions);
                 return containerConfig.WithAssemblies(assemblies, conventions);
             };
-            ExtensionStore store = new ExtensionStore(typeof(T), config);
+
+            // Build the store before keeping the new configuration. If an assembly can't be loaded
+            // (for example a ReflectionTypeLoadException from an extension built against an older
+            // contract), this throws and the provider keeps its previous configuration, so lookups
+            // of other services aren't broken by the bad assembly.
+            ExtensionStore store = new ExtensionStore(typeof(T), newConfig);
+            this.config = newConfig;
 
             // If the service type is already registered, replace the existing registration with the new one
             if (this.services.ContainsKey(typeof(T)))
