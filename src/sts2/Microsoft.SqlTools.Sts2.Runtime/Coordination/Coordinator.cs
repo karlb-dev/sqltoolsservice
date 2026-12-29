@@ -77,7 +77,7 @@ namespace Microsoft.SqlTools.Sts2.Runtime.Coordination
 
         private static readonly JsonElement NullElement = JsonDocument.Parse("null").RootElement;
 
-        private readonly JournalWriter journal;
+        private readonly IWriteAheadJournal journal;
         private readonly MetricsEnvelopeSink metrics;
         private readonly CompositeEnvelopeSink auxSinks;
         private readonly CoordinatorOptions options;
@@ -112,6 +112,25 @@ namespace Microsoft.SqlTools.Sts2.Runtime.Coordination
             ISts2EffectRunner effectRunner,
             Action<OutboundRpcMessage> emitRpc,
             IReadOnlyList<IEnvelopeSink>? auxSinks = null)
+            : this((IWriteAheadJournal)journal, options, effectRunner, emitRpc, auxSinks)
+        {
+        }
+
+        /// <summary>Use the host's mandatory ordered journal. Optional sinks only observe committed records.</summary>
+        public static Coordinator Create(
+            IWriteAheadJournal journal,
+            CoordinatorOptions options,
+            ISts2EffectRunner effectRunner,
+            Action<OutboundRpcMessage> emitRpc,
+            IReadOnlyList<IEnvelopeSink>? auxSinks = null)
+            => new(journal, options, effectRunner, emitRpc, auxSinks);
+
+        private Coordinator(
+            IWriteAheadJournal journal,
+            CoordinatorOptions options,
+            ISts2EffectRunner effectRunner,
+            Action<OutboundRpcMessage> emitRpc,
+            IReadOnlyList<IEnvelopeSink>? auxSinks)
         {
             this.journal = journal ?? throw new ArgumentNullException(nameof(journal));
             this.options = options ?? throw new ArgumentNullException(nameof(options));

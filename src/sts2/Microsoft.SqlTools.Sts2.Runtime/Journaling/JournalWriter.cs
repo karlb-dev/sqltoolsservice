@@ -22,7 +22,7 @@ namespace Microsoft.SqlTools.Sts2.Runtime.Journaling
     /// by contract: only the coordinator pump writes. It is the privileged, first
     /// <see cref="IEnvelopeSink"/>: every other observer sees what the journal recorded.
     /// </summary>
-    public sealed class JournalWriter : IEnvelopeSink, IAsyncDisposable
+    public sealed class JournalWriter : IEnvelopeSink, IWriteAheadJournal
     {
         private static readonly JsonSerializerOptions ManifestJsonOptions = new()
         {

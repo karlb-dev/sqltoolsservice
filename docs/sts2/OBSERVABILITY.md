@@ -98,3 +98,18 @@ Of the 15 envelope kinds in the closed schema, v2.0 emits: `rpc.in.request/notif
 `metric` (opt-in). `cmd`, `evt`, `timer.due`, and `state.snapshot` are **reserved** — part
 of the schema but not produced in v2.0 (see the TRACE-SCHEMA kinds table). Build the viewer
 against the emitted set; treat reserved kinds as "won't appear."
+
+## Hosts that prohibit persistent capture
+
+A host may set `Sts2SessionOptions.VolatileJournal = true` at startup. The initialize
+result then includes `journal.storage = "volatile"`. Require that value before
+sending credentials when the deployment depends on this policy. The client cannot
+enable it by request. The default continues to use the durable journal.
+
+The coordinator awaits each append before dispatch. The in-memory journal retains
+the latest 256 sequence, cause and configuration version tuples. A sequence gap
+fails the append. A flush completes when the tuples are visible in memory.
+Termination discards the history. There is no post-crash replay, RPC transport file
+or log export. Digest capture ceilings still apply. Live observers still see
+envelopes and can see sensitive metadata. Only register observers that follow the
+host's privacy policy.

@@ -43,6 +43,9 @@ namespace Microsoft.SqlTools.Sts2.Hosting
         /// </summary>
         public required string JournalDirectory { get; init; }
 
+        /// <summary>Use a bounded memory-only journal. Also disables RPC log files and export.</summary>
+        public bool VolatileJournal { get; init; }
+
         /// <summary>Service version reported by initialize/ping.</summary>
         public required string ServiceVersion { get; init; }
 
@@ -148,14 +151,14 @@ namespace Microsoft.SqlTools.Sts2.Hosting
             bool directPipeEndpoint = outputWriter is not null;
 
             var secrets = new SecretSideTable();
-            var exportTemplate = new Runtime.Export.ExportBundleRequest
+            var exportTemplate = options.VolatileJournal ? null : new Runtime.Export.ExportBundleRequest
             {
                 RunId = options.RunId,
                 JournalDirectory = options.JournalDirectory,
                 OutputDirectory = options.ExportDirectory ?? options.JournalDirectory,
             };
             var effectRunner = new DriverEffectRunner(options.Drivers, secrets, exportTemplate);
-            var journal = new JournalWriter(options.RunId,
+            IWriteAheadJournal journal = options.VolatileJournal ? new VolatileJournal() : new JournalWriter(options.RunId,
                 new JournalOptions { Directory = options.JournalDirectory },
                 new JournalRunInfo
                 {
@@ -176,7 +179,7 @@ namespace Microsoft.SqlTools.Sts2.Hosting
             auxSinks.AddRange(mailboxSinks);
 
             Sts2Session? session = null;
-            var coordinator = new Coordinator(
+            var coordinator = Coordinator.Create(
                 journal,
                 new CoordinatorOptions { RunId = options.RunId, MetricSampleEvery = 1000 },
                 effectRunner,
@@ -185,7 +188,7 @@ namespace Microsoft.SqlTools.Sts2.Hosting
 
             var innerFormatter = new SystemTextJsonFormatter();
             innerFormatter.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
-            RpcTransportDiagnostics? rpcTransportDiagnostics = RpcTransportDiagnostics.TryCreate(options.JournalDirectory);
+            RpcTransportDiagnostics? rpcTransportDiagnostics = options.VolatileJournal ? null : RpcTransportDiagnostics.TryCreate(options.JournalDirectory);
             Action<string>? rpcTransportSnapshotListener = rpcTransportDiagnostics is null
                 ? null
                 : rpcTransportDiagnostics.WriteSnapshot;
@@ -239,6 +242,10 @@ namespace Microsoft.SqlTools.Sts2.Hosting
                 },
                 ["drivers"] = drivers,
             };
+            if (options.VolatileJournal)
+            {
+                sessionStart["journalStorage"] = "volatile";
+            }
             try
             {
                 // Commit the product privacy policy before exposing RPC intake. StreamJsonRpc

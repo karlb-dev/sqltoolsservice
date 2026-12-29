@@ -150,6 +150,10 @@ namespace Microsoft.SqlTools.Sts2.Core
                     ["latestSeq"] = envelope.Seq,
                 },
             };
+            if (state.VolatileJournal)
+            {
+                result["journal"]!["storage"] = "volatile";
+            }
             return new CoreDecision(state with { Initialized = true },
                 [new RpcResultOutput(envelope.Corr!, Json(result.ToJsonString()))]);
         }
@@ -1093,6 +1097,7 @@ namespace Microsoft.SqlTools.Sts2.Core
             CoreState next = state with
             {
                 ServiceVersion = serviceVersion,
+                VolatileJournal = GetString(envelope.Payload, "journalStorage") == "volatile",
                 Drivers = drivers.ToImmutable(),
                 MaxConnections = maxConnections,
                 RowCapture = rowCapture,

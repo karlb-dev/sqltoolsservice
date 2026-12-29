@@ -176,6 +176,9 @@ namespace Microsoft.SqlTools.Sts2.Core
         /// <summary>Host policy ceiling for SQL capture (D-0012): setCapture may not exceed this. Product denies <c>text</c>.</summary>
         public required string MaxSqlCapture { get; init; }
 
+        /// <summary>Host-only storage policy from session.start. A client cannot change it.</summary>
+        internal bool VolatileJournal { get; init; }
+
         /// <summary>Monotonic config snapshot version; bumped on each capture change (SPEC §8.4, I15).</summary>
         public required int ConfigVersion { get; init; }
 

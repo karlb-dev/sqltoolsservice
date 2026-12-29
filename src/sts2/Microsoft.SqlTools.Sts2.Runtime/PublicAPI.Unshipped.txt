@@ -162,6 +162,10 @@ Microsoft.SqlTools.Sts2.Runtime.Export.ExportBundleResult.Equals(Microsoft.SqlTo
 Microsoft.SqlTools.Sts2.Runtime.Export.ExportBundleResult.ExportBundleResult() -> void
 Microsoft.SqlTools.Sts2.Runtime.Export.ExportBundleWriter
 Microsoft.SqlTools.Sts2.Runtime.Journaling.CanonicalJson
+Microsoft.SqlTools.Sts2.Runtime.Journaling.IWriteAheadJournal
+Microsoft.SqlTools.Sts2.Runtime.Journaling.IWriteAheadJournal.AppendAsync(Microsoft.SqlTools.Sts2.Runtime.Envelopes.Sts2Envelope! envelope, bool flush) -> System.Threading.Tasks.ValueTask
+Microsoft.SqlTools.Sts2.Runtime.Journaling.IWriteAheadJournal.FlushAsync() -> System.Threading.Tasks.ValueTask
+Microsoft.SqlTools.Sts2.Runtime.Journaling.IWriteAheadJournal.LatestSeq.get -> long
 Microsoft.SqlTools.Sts2.Runtime.Journaling.JournalManifest
 Microsoft.SqlTools.Sts2.Runtime.Journaling.JournalManifest.<Clone>$() -> Microsoft.SqlTools.Sts2.Runtime.Journaling.JournalManifest!
 Microsoft.SqlTools.Sts2.Runtime.Journaling.JournalManifest.CommandLine.get -> System.Collections.Generic.IReadOnlyList<string!>!
@@ -236,6 +240,13 @@ Microsoft.SqlTools.Sts2.Runtime.Journaling.JournalWriter.FlushAsync() -> System.
 Microsoft.SqlTools.Sts2.Runtime.Journaling.JournalWriter.JournalWriter(string! runId, Microsoft.SqlTools.Sts2.Runtime.Journaling.JournalOptions! options, Microsoft.SqlTools.Sts2.Runtime.Journaling.JournalRunInfo! runInfo) -> void
 Microsoft.SqlTools.Sts2.Runtime.Journaling.JournalWriter.LatestSeq.get -> long
 Microsoft.SqlTools.Sts2.Runtime.Journaling.JournalWriter.ManifestPath.get -> string!
+Microsoft.SqlTools.Sts2.Runtime.Journaling.VolatileJournal
+Microsoft.SqlTools.Sts2.Runtime.Journaling.VolatileJournal.AppendAsync(Microsoft.SqlTools.Sts2.Runtime.Envelopes.Sts2Envelope! envelope, bool flush) -> System.Threading.Tasks.ValueTask
+Microsoft.SqlTools.Sts2.Runtime.Journaling.VolatileJournal.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Microsoft.SqlTools.Sts2.Runtime.Journaling.VolatileJournal.FlushAsync() -> System.Threading.Tasks.ValueTask
+Microsoft.SqlTools.Sts2.Runtime.Journaling.VolatileJournal.LatestSeq.get -> long
+Microsoft.SqlTools.Sts2.Runtime.Journaling.VolatileJournal.Snapshot() -> (long Seq, long? Cause, int ConfigVersion)[]!
+Microsoft.SqlTools.Sts2.Runtime.Journaling.VolatileJournal.VolatileJournal() -> void
 Microsoft.SqlTools.Sts2.Runtime.Observability.BroadcastEnvelopeSink
 Microsoft.SqlTools.Sts2.Runtime.Observability.BroadcastEnvelopeSink.BroadcastEnvelopeSink(int subscriberCapacity = 4096) -> void
 Microsoft.SqlTools.Sts2.Runtime.Observability.BroadcastEnvelopeSink.OnEnvelopeAsync(Microsoft.SqlTools.Sts2.Runtime.Envelopes.Sts2Envelope! envelope, bool flush) -> System.Threading.Tasks.ValueTask
@@ -349,6 +360,7 @@ override Microsoft.SqlTools.Sts2.Runtime.Replay.ReplayDivergence.ToString() -> s
 override Microsoft.SqlTools.Sts2.Runtime.Replay.ReplayResult.Equals(object? obj) -> bool
 override Microsoft.SqlTools.Sts2.Runtime.Replay.ReplayResult.GetHashCode() -> int
 override Microsoft.SqlTools.Sts2.Runtime.Replay.ReplayResult.ToString() -> string!
+static Microsoft.SqlTools.Sts2.Runtime.Coordination.Coordinator.Create(Microsoft.SqlTools.Sts2.Runtime.Journaling.IWriteAheadJournal! journal, Microsoft.SqlTools.Sts2.Runtime.Coordination.CoordinatorOptions! options, Microsoft.SqlTools.Sts2.Runtime.Coordination.ISts2EffectRunner! effectRunner, System.Action<Microsoft.SqlTools.Sts2.Runtime.Coordination.OutboundRpcMessage!>! emitRpc, System.Collections.Generic.IReadOnlyList<Microsoft.SqlTools.Sts2.Runtime.Observability.IEnvelopeSink!>? auxSinks = null) -> Microsoft.SqlTools.Sts2.Runtime.Coordination.Coordinator!
 static Microsoft.SqlTools.Sts2.Runtime.Coordination.CoordinatorOptions.operator !=(Microsoft.SqlTools.Sts2.Runtime.Coordination.CoordinatorOptions? left, Microsoft.SqlTools.Sts2.Runtime.Coordination.CoordinatorOptions? right) -> bool
 static Microsoft.SqlTools.Sts2.Runtime.Coordination.CoordinatorOptions.operator ==(Microsoft.SqlTools.Sts2.Runtime.Coordination.CoordinatorOptions? left, Microsoft.SqlTools.Sts2.Runtime.Coordination.CoordinatorOptions? right) -> bool
 static Microsoft.SqlTools.Sts2.Runtime.Coordination.CoreOutputEncoder.Encode(Microsoft.SqlTools.Sts2.Core.CoreOutput! output, string! requestType) -> Microsoft.SqlTools.Sts2.Runtime.Coordination.CoreOutputEncoder.EncodedOutput

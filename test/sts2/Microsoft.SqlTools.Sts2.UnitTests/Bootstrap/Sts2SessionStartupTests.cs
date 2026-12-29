@@ -72,6 +72,41 @@ namespace Microsoft.SqlTools.Sts2.UnitTests.Bootstrap
         }
 
         [Fact]
+        public async Task VolatileSessionAdvertisesPolicyAndNeverCreatesFiles()
+        {
+            string directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+            var input = new Pipe();
+            var output = new Pipe();
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            await using (var session = Sts2Session.Start(new Sts2SessionOptions
+            {
+                Input = Stream.Null,
+                Output = Stream.Null,
+                RunId = "no-files",
+                JournalDirectory = directory,
+                ExportDirectory = directory,
+                ServiceVersion = "test",
+                VolatileJournal = true,
+                Drivers = new Dictionary<string, IDbDriver> { ["fake"] = new FakeDriver() },
+            }, output.Writer, input.Reader))
+            {
+                using var stream = output.Reader.AsStream(leaveOpen: true);
+                await input.Writer.WriteAsync(Frames.Frame(
+                    """{"jsonrpc":"2.0","id":1,"method":"v2/initialize","params":{}}"""), timeout.Token);
+                using var response = JsonDocument.Parse(await Frames.ReadFrameAsync(stream, timeout.Token));
+                var journal = response.RootElement.GetProperty("result").GetProperty("journal");
+                Assert.Equal("volatile", journal.GetProperty("storage").GetString());
+                Assert.Equal("digest", journal.GetProperty("maxCapture").GetString());
+                await input.Writer.WriteAsync(Frames.Frame(
+                    """{"jsonrpc":"2.0","id":2,"method":"v2/diagnostics.exportLog","params":{}}"""), timeout.Token);
+                using var export = JsonDocument.Parse(await Frames.ReadFrameAsync(stream, timeout.Token));
+                Assert.True(export.RootElement.TryGetProperty("error", out _));
+                Assert.False(Directory.Exists(directory));
+            }
+            Assert.False(Directory.Exists(directory));
+        }
+
+        [Fact]
         public async Task BufferedRpcCannotOvertakeCommittedPrivacyPolicy()
         {
             string directory = Path.Combine(

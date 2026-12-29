@@ -34,3 +34,5 @@ override Microsoft.SqlTools.Sts2.Hosting.Sts2SessionOptions.ToString() -> string
 static Microsoft.SqlTools.Sts2.Hosting.Sts2Session.Start(Microsoft.SqlTools.Sts2.Hosting.Sts2SessionOptions! options) -> Microsoft.SqlTools.Sts2.Hosting.Sts2Session!
 static Microsoft.SqlTools.Sts2.Hosting.Sts2SessionOptions.operator !=(Microsoft.SqlTools.Sts2.Hosting.Sts2SessionOptions? left, Microsoft.SqlTools.Sts2.Hosting.Sts2SessionOptions? right) -> bool
 static Microsoft.SqlTools.Sts2.Hosting.Sts2SessionOptions.operator ==(Microsoft.SqlTools.Sts2.Hosting.Sts2SessionOptions? left, Microsoft.SqlTools.Sts2.Hosting.Sts2SessionOptions? right) -> bool
+Microsoft.SqlTools.Sts2.Hosting.Sts2SessionOptions.VolatileJournal.get -> bool
+Microsoft.SqlTools.Sts2.Hosting.Sts2SessionOptions.VolatileJournal.init -> void

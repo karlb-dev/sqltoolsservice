@@ -44,6 +44,23 @@ namespace Microsoft.SqlTools.Sts2.UnitTests.Runtime
             Payload = JsonDocument.Parse($"{{\"n\":{seq}}}").RootElement.Clone(),
         };
 
+        [Fact]
+        public async Task VolatileJournalBoundsHistoryAndRejectsSequenceGaps()
+        {
+            await using var journal = new VolatileJournal();
+            for (int i = 1; i <= 600; i++)
+            {
+                await journal.AppendAsync(Envelope(i), flush: i % 2 == 0);
+            }
+            await journal.FlushAsync();
+            Assert.Equal(600, journal.LatestSeq);
+            Assert.Equal(Enumerable.Range(345, 256).Select(i => (long)i), journal.Snapshot().Select(e => e.Seq));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => journal.AppendAsync(Envelope(602), true).AsTask());
+            Assert.Equal(600, journal.LatestSeq);
+            await journal.DisposeAsync();
+            await Assert.ThrowsAsync<ObjectDisposedException>(() => journal.AppendAsync(Envelope(601), true).AsTask());
+        }
+
         private JournalWriter CreateWriter(long segmentBytes = 64 * 1024 * 1024) =>
             new("run-test", new JournalOptions { Directory = directory, SegmentBytes = segmentBytes },
                 new JournalRunInfo
