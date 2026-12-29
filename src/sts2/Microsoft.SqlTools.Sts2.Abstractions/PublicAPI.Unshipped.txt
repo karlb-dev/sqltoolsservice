@@ -45,6 +45,13 @@ Microsoft.SqlTools.Sts2.Abstractions.DriverCapabilities.DriverCapabilities() -> 
 Microsoft.SqlTools.Sts2.Abstractions.DriverCapabilities.Equals(Microsoft.SqlTools.Sts2.Abstractions.DriverCapabilities? other) -> bool
 Microsoft.SqlTools.Sts2.Abstractions.DriverCapabilities.Production.get -> bool
 Microsoft.SqlTools.Sts2.Abstractions.DriverCapabilities.Production.init -> void
+Microsoft.SqlTools.Sts2.Abstractions.DriverDecimal
+Microsoft.SqlTools.Sts2.Abstractions.DriverDecimal.<Clone>$() -> Microsoft.SqlTools.Sts2.Abstractions.DriverDecimal!
+Microsoft.SqlTools.Sts2.Abstractions.DriverDecimal.Deconstruct(out string! Value) -> void
+Microsoft.SqlTools.Sts2.Abstractions.DriverDecimal.DriverDecimal(string! Value) -> void
+Microsoft.SqlTools.Sts2.Abstractions.DriverDecimal.Equals(Microsoft.SqlTools.Sts2.Abstractions.DriverDecimal? other) -> bool
+Microsoft.SqlTools.Sts2.Abstractions.DriverDecimal.Value.get -> string!
+Microsoft.SqlTools.Sts2.Abstractions.DriverDecimal.Value.init -> void
 Microsoft.SqlTools.Sts2.Abstractions.DriverTruncatedValue
 Microsoft.SqlTools.Sts2.Abstractions.DriverTruncatedValue.<Clone>$() -> Microsoft.SqlTools.Sts2.Abstractions.DriverTruncatedValue!
 Microsoft.SqlTools.Sts2.Abstractions.DriverTruncatedValue.DigestHex.get -> string!
@@ -107,6 +114,8 @@ Microsoft.SqlTools.Sts2.Abstractions.ColumnInfo.SpatialEncoding.get -> string?
 Microsoft.SqlTools.Sts2.Abstractions.ColumnInfo.SpatialEncoding.init -> void
 Microsoft.SqlTools.Sts2.Abstractions.ColumnInfo.SpatialKind.get -> string?
 Microsoft.SqlTools.Sts2.Abstractions.ColumnInfo.SpatialKind.init -> void
+Microsoft.SqlTools.Sts2.Abstractions.QueryExecuteRequest.Interactive.get -> bool
+Microsoft.SqlTools.Sts2.Abstractions.QueryExecuteRequest.Interactive.init -> void
 Microsoft.SqlTools.Sts2.Abstractions.QueryExecuteRequest.SpatialWkb.get -> bool
 Microsoft.SqlTools.Sts2.Abstractions.QueryExecuteRequest.SpatialWkb.init -> void
 Microsoft.SqlTools.Sts2.Abstractions.ExecCompleted
@@ -225,9 +234,13 @@ Microsoft.SqlTools.Sts2.Abstractions.ServerMessage.MessageClass.get -> string!
 Microsoft.SqlTools.Sts2.Abstractions.ServerMessage.MessageClass.init -> void
 Microsoft.SqlTools.Sts2.Abstractions.ServerMessage.Number.get -> int
 Microsoft.SqlTools.Sts2.Abstractions.ServerMessage.Number.init -> void
+Microsoft.SqlTools.Sts2.Abstractions.ServerMessage.Procedure.get -> string?
+Microsoft.SqlTools.Sts2.Abstractions.ServerMessage.Procedure.init -> void
 Microsoft.SqlTools.Sts2.Abstractions.ServerMessage.ServerMessage(string! MessageClass, int Number, int Severity, string! Text, int? Line) -> void
 Microsoft.SqlTools.Sts2.Abstractions.ServerMessage.Severity.get -> int
 Microsoft.SqlTools.Sts2.Abstractions.ServerMessage.Severity.init -> void
+Microsoft.SqlTools.Sts2.Abstractions.ServerMessage.State.get -> int?
+Microsoft.SqlTools.Sts2.Abstractions.ServerMessage.State.init -> void
 Microsoft.SqlTools.Sts2.Abstractions.ServerMessage.Text.get -> string!
 Microsoft.SqlTools.Sts2.Abstractions.ServerMessage.Text.init -> void
 abstract Microsoft.SqlTools.Sts2.Abstractions.ExecEvent.<Clone>$() -> Microsoft.SqlTools.Sts2.Abstractions.ExecEvent!
@@ -240,6 +253,9 @@ override Microsoft.SqlTools.Sts2.Abstractions.ConnectionOpenRequest.ToString() -
 override Microsoft.SqlTools.Sts2.Abstractions.DriverCapabilities.Equals(object? obj) -> bool
 override Microsoft.SqlTools.Sts2.Abstractions.DriverCapabilities.GetHashCode() -> int
 override Microsoft.SqlTools.Sts2.Abstractions.DriverCapabilities.ToString() -> string!
+override Microsoft.SqlTools.Sts2.Abstractions.DriverDecimal.Equals(object? obj) -> bool
+override Microsoft.SqlTools.Sts2.Abstractions.DriverDecimal.GetHashCode() -> int
+override Microsoft.SqlTools.Sts2.Abstractions.DriverDecimal.ToString() -> string!
 override Microsoft.SqlTools.Sts2.Abstractions.DriverTruncatedValue.Equals(object? obj) -> bool
 override Microsoft.SqlTools.Sts2.Abstractions.DriverTruncatedValue.GetHashCode() -> int
 override Microsoft.SqlTools.Sts2.Abstractions.DriverTruncatedValue.ToString() -> string!
@@ -306,6 +322,8 @@ static Microsoft.SqlTools.Sts2.Abstractions.ConnectionOpenRequest.operator !=(Mi
 static Microsoft.SqlTools.Sts2.Abstractions.ConnectionOpenRequest.operator ==(Microsoft.SqlTools.Sts2.Abstractions.ConnectionOpenRequest? left, Microsoft.SqlTools.Sts2.Abstractions.ConnectionOpenRequest? right) -> bool
 static Microsoft.SqlTools.Sts2.Abstractions.DriverCapabilities.operator !=(Microsoft.SqlTools.Sts2.Abstractions.DriverCapabilities? left, Microsoft.SqlTools.Sts2.Abstractions.DriverCapabilities? right) -> bool
 static Microsoft.SqlTools.Sts2.Abstractions.DriverCapabilities.operator ==(Microsoft.SqlTools.Sts2.Abstractions.DriverCapabilities? left, Microsoft.SqlTools.Sts2.Abstractions.DriverCapabilities? right) -> bool
+static Microsoft.SqlTools.Sts2.Abstractions.DriverDecimal.operator !=(Microsoft.SqlTools.Sts2.Abstractions.DriverDecimal? left, Microsoft.SqlTools.Sts2.Abstractions.DriverDecimal? right) -> bool
+static Microsoft.SqlTools.Sts2.Abstractions.DriverDecimal.operator ==(Microsoft.SqlTools.Sts2.Abstractions.DriverDecimal? left, Microsoft.SqlTools.Sts2.Abstractions.DriverDecimal? right) -> bool
 static Microsoft.SqlTools.Sts2.Abstractions.DriverTruncatedValue.operator !=(Microsoft.SqlTools.Sts2.Abstractions.DriverTruncatedValue? left, Microsoft.SqlTools.Sts2.Abstractions.DriverTruncatedValue? right) -> bool
 static Microsoft.SqlTools.Sts2.Abstractions.DriverTruncatedValue.operator ==(Microsoft.SqlTools.Sts2.Abstractions.DriverTruncatedValue? left, Microsoft.SqlTools.Sts2.Abstractions.DriverTruncatedValue? right) -> bool
 static Microsoft.SqlTools.Sts2.Abstractions.DriverVectorUnavailableValue.operator !=(Microsoft.SqlTools.Sts2.Abstractions.DriverVectorUnavailableValue? left, Microsoft.SqlTools.Sts2.Abstractions.DriverVectorUnavailableValue? right) -> bool

@@ -20,7 +20,17 @@ namespace Microsoft.SqlTools.Sts2.Abstractions
     public sealed record RowsPage(int ResultSetId, int PageSeq, long RowOffset, IReadOnlyList<IReadOnlyList<object?>> Cells) : ExecEvent;
 
     /// <summary>An engine info or error message, as data.</summary>
-    public sealed record ServerMessage(string MessageClass, int Number, int Severity, string Text, int? Line) : ExecEvent;
+    public sealed record ServerMessage(string MessageClass, int Number, int Severity, string Text, int? Line) : ExecEvent
+    {
+        /// <summary>Engine error state when provided by an interactive driver.</summary>
+        public int? State { get; init; }
+
+        /// <summary>Stored procedure containing the reported line, when present.</summary>
+        public string? Procedure { get; init; }
+    }
+
+    /// <summary>Preserve SQL DECIMAL beyond System.Decimal's range.</summary>
+    public sealed record DriverDecimal(string Value);
 
     /// <summary>A result set finished.</summary>
     public sealed record ResultSetCompleted(int ResultSetId, long RowCount) : ExecEvent;

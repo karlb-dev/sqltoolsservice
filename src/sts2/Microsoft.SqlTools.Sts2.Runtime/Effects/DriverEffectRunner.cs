@@ -532,6 +532,8 @@ namespace Microsoft.SqlTools.Sts2.Runtime.Effects
                     PageRows = pageRows,
                     PageBytes = pageBytes,
                     QueryTimeoutMs = queryTimeoutMs,
+                    Interactive = effect.Args.TryGetProperty("interactive", out JsonElement interactive)
+                        && interactive.ValueKind == JsonValueKind.True,
                     // QO-4: the driver streams large values bounded by this;
                     // the encoder stays authoritative for anything it didn't.
                     MaxCellBytes = maxCellBytes,
@@ -623,8 +625,11 @@ namespace Microsoft.SqlTools.Sts2.Runtime.Effects
                         }
 
                         case ServerMessage message:
+                            string details = message.State is int state
+                                ? string.Create(CultureInfo.InvariantCulture, $$""","state":{{state}},"procedure":{{JsonSerializer.Serialize(message.Procedure)}}""")
+                                : string.Empty;
                             await PostQueryEventAsync(inbox, effect, queryId, string.Create(CultureInfo.InvariantCulture,
-                                $$"""{"eventType":"message","messageClass":{{JsonSerializer.Serialize(message.MessageClass)}},"number":{{message.Number}},"severity":{{message.Severity}},"text":{{JsonSerializer.Serialize(message.Text)}},"line":{{(message.Line?.ToString(CultureInfo.InvariantCulture) ?? "null")}}}""")).ConfigureAwait(false);
+                                $$"""{"eventType":"message","messageClass":{{JsonSerializer.Serialize(message.MessageClass)}},"number":{{message.Number}},"severity":{{message.Severity}},"text":{{JsonSerializer.Serialize(message.Text)}},"line":{{(message.Line?.ToString(CultureInfo.InvariantCulture) ?? "null")}}{{details}}}""")).ConfigureAwait(false);
                             break;
 
                         case ResultSetCompleted done:

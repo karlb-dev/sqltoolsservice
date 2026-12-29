@@ -471,6 +471,20 @@ namespace Microsoft.SqlTools.Sts2.UnitTests.Drivers
         }
 
         [Fact]
+        public void DedicatedSessionsNeverPoolOrRecover()
+        {
+            (string text, _) = SqlClientConnectionString.Build(Request(
+                new SecretMaterial { Kind = "integrated" },
+                new Dictionary<string, string> { ["dedicated"] = "true" }));
+            var builder = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(text);
+            Assert.False(builder.Pooling);
+            Assert.Equal(0, builder.ConnectRetryCount);
+            Assert.Throws<DbDriverException>(() => SqlClientConnectionString.Build(Request(
+                new SecretMaterial { Kind = "integrated" },
+                new Dictionary<string, string> { ["dedicated"] = "maybe" })));
+        }
+
+        [Fact]
         public void UnsupportedEncryptOptionThrowsStableDriverException()
         {
             DbDriverException ex = Assert.Throws<DbDriverException>(() =>

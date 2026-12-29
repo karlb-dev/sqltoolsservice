@@ -238,6 +238,9 @@ namespace Microsoft.SqlTools.Sts2.Runtime.Effects
                     return;
 
                 // Lossy/ambiguous: typed wrappers with invariant string payloads.
+                case Abstractions.DriverDecimal exact:
+                    WriteWrapper(writer, "decimal", exact.Value);
+                    return;
                 case decimal dec:
                     WriteWrapper(writer, "decimal", dec.ToString(CultureInfo.InvariantCulture));
                     return;

@@ -59,6 +59,20 @@ namespace Microsoft.SqlTools.Sts2.Drivers.SqlClient
 
         private static void ApplyOptions(SqlConnectionStringBuilder builder, ConnectionOpenRequest request)
         {
+            if (request.Options.TryGetValue("dedicated", out string? dedicated))
+            {
+                if (!bool.TryParse(dedicated, out bool enabled))
+                {
+                    throw new DbDriverException(Sts2ErrorCodes.InvalidRequest, "Invalid dedicated option.");
+                }
+                if (enabled)
+                {
+                    // Physical close and cancellation must end this exact session. A transparent
+                    // reconnect could silently discard temporary tables and transactions.
+                    builder.Pooling = false;
+                    builder.ConnectRetryCount = 0;
+                }
+            }
             if (request.Options.TryGetValue("encrypt", out string? encrypt))
             {
                 builder.Encrypt = encrypt.Trim().ToLowerInvariant() switch

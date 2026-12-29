@@ -122,7 +122,10 @@ namespace Microsoft.SqlTools.Sts2.Abstractions
         /// <summary>SQL text (resolved at the edge; Core only ever holds digests in product capture).</summary>
         public required string Sql { get; init; }
 
-        /// <summary>Query timeout in milliseconds; 0 means provider default.</summary>
+        /// <summary>Interactive editor semantics. In this mode only, a zero timeout means unlimited.</summary>
+        public bool Interactive { get; init; }
+
+        /// <summary>Query timeout in milliseconds; 0 means provider default unless interactive.</summary>
         public int QueryTimeoutMs { get; init; }
 
         /// <summary>Max rows per page.</summary>

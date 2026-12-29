@@ -117,3 +117,20 @@ string — see `docs/sts2/CONTRACT.md`). Raw exception strings are never contrac
 manifest, a privacy report (canary-scan result), the journal segments, and the generated
 review docs. In product capture mode the bundle contains no SQL text, row cells, or
 secrets. Validate a bundle with `sts2-replay export-check <bundle.zip>`.
+
+## Dedicated interactive SQL sessions
+
+Check the initialize capabilities `dedicatedSqlSession` and `interactiveSql` before
+relying on the following SQL Client options. Existing requests keep their provider
+defaults.
+
+* `profile.options.dedicated = true` on open disables pooling and transparent
+  reconnect. A new connection cannot take the place of a lost transaction.
+* `options.interactive = true` on execute selects SQL Server editor semantics.
+  A positive query timeout still applies. Zero or omitted means unlimited in this
+  mode. SQL user errors arrive among the server messages, including state and
+  procedure when known. Inspect those errors even on a successful terminal.
+  A `count` message carries the statement's affected row count in `number`.
+  Completion comes after provider cleanup. The setting is scoped to one command.
+* DECIMAL and NUMERIC columns above precision 28 use the existing decimal wrapper
+  even when the value exceeds the CLR decimal range. Keep the string intact.

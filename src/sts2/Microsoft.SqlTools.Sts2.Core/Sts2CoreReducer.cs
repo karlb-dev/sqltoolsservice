@@ -150,6 +150,11 @@ namespace Microsoft.SqlTools.Sts2.Core
                     ["latestSeq"] = envelope.Seq,
                 },
             };
+            if (state.Drivers.Any(driver => driver.Name == "sqlclient" && driver.Production))
+            {
+                result["capabilities"]!["dedicatedSqlSession"] = true;
+                result["capabilities"]!["interactiveSql"] = true;
+            }
             if (state.VolatileJournal)
             {
                 result["journal"]!["storage"] = "volatile";
@@ -479,8 +484,9 @@ namespace Microsoft.SqlTools.Sts2.Core
             // journaled args so the driver never re-derives options.
             bool vectorBinary = OptionIsLiteral(envelope.Payload, "vectorEncoding", "binary-v1");
             bool spatialWkb = OptionIsLiteral(envelope.Payload, "spatialEncoding", "wkb-v1");
+            string interactive = OptionIsTrue(envelope.Payload, "interactive") ? ",\"interactive\":true" : "";
             string startArgs = string.Create(CultureInfo.InvariantCulture, $$"""
-                {"queryId":{{JsonSerializer.Serialize(queryId)}},"connectionId":{{JsonSerializer.Serialize(connectionId)}},"handleId":{{JsonSerializer.Serialize(connection.HandleId)}},"sql":{{sqlRaw}},"credit":{{Sts2Defaults.WindowPages}},"maxCellBytes":{{maxCellBytes}},"pageRows":{{pageRows}},"pageBytes":{{pageBytes}},"queryTimeoutMs":{{queryTimeoutMs}},"compactRows":{{(compactRows ? "true" : "false")}},"vectorBinary":{{(vectorBinary ? "true" : "false")}},"spatialWkb":{{(spatialWkb ? "true" : "false")}}}
+                {"queryId":{{JsonSerializer.Serialize(queryId)}},"connectionId":{{JsonSerializer.Serialize(connectionId)}},"handleId":{{JsonSerializer.Serialize(connection.HandleId)}},"sql":{{sqlRaw}},"credit":{{Sts2Defaults.WindowPages}},"maxCellBytes":{{maxCellBytes}},"pageRows":{{pageRows}},"pageBytes":{{pageBytes}},"queryTimeoutMs":{{queryTimeoutMs}},"compactRows":{{(compactRows ? "true" : "false")}},"vectorBinary":{{(vectorBinary ? "true" : "false")}},"spatialWkb":{{(spatialWkb ? "true" : "false")}}{{interactive}}}
                 """);
 
             CoreState next = state with
@@ -828,8 +834,11 @@ namespace Microsoft.SqlTools.Sts2.Core
 
                 case "message":
                 {
+                    string details = payload.TryGetProperty("state", out JsonElement messageState)
+                        ? string.Create(CultureInfo.InvariantCulture, $$""","state":{{messageState.GetRawText()}},"procedure":{{GetRaw(payload, "procedure", "null")}}""")
+                        : string.Empty;
                     string notify = string.Create(CultureInfo.InvariantCulture, $$"""
-                        {"queryId":{{JsonSerializer.Serialize(queryId)}},"messageClass":{{GetRaw(payload, "messageClass", "\"info\"")}},"number":{{GetRaw(payload, "number", "0")}},"severity":{{GetRaw(payload, "severity", "0")}},"text":{{GetRaw(payload, "text", "\"\"")}},"line":{{GetRaw(payload, "line", "null")}}}
+                        {"queryId":{{JsonSerializer.Serialize(queryId)}},"messageClass":{{GetRaw(payload, "messageClass", "\"info\"")}},"number":{{GetRaw(payload, "number", "0")}},"severity":{{GetRaw(payload, "severity", "0")}},"text":{{GetRaw(payload, "text", "\"\"")}},"line":{{GetRaw(payload, "line", "null")}}{{details}}}
                         """);
                     return new CoreDecision(state, [new RpcNotifyOutput("v2/query.message", Json(notify))]);
                 }

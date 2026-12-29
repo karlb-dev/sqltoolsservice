@@ -94,7 +94,7 @@ namespace Microsoft.SqlTools.Sts2.Drivers.SqlClient
             Guid => 64,
             DateTime or DateTimeOffset => 80,
             TimeSpan => 64,
-            decimal => 80,
+            decimal or Abstractions.DriverDecimal => 80,
             double or float => 40,
             // Unsafe Int64 values use {"$t":"int64","v":"..."}; price the
             // wrapper as well as the 20-digit decimal payload.

@@ -58,7 +58,8 @@ namespace Microsoft.SqlTools.Sts2.UnitTests.Drivers
             IDbSession session,
             string sql,
             bool vectorBinary = false,
-            bool spatialWkb = false)
+            bool spatialWkb = false,
+            bool interactive = false)
         {
             var events = new List<ExecEvent>();
             await foreach (ExecEvent execEvent in session.ExecuteAsync(
@@ -69,11 +70,33 @@ namespace Microsoft.SqlTools.Sts2.UnitTests.Drivers
                     PageRows = 1000,
                     VectorBinary = vectorBinary,
                     SpatialWkb = spatialWkb,
+                    Interactive = interactive,
                 }, CancellationToken.None))
             {
                 events.Add(execEvent);
             }
             return events;
+        }
+
+        [EngineFact]
+        public async Task InteractiveMessagesAndExactDecimalStayOnTheSameSession()
+        {
+            var driver = new SqlClientDriver();
+            await using var session = await driver.OpenAsync(OpenRequest(), CancellationToken.None);
+            var events = await ExecuteAsync(session, """
+                CREATE TABLE #proof(n int);
+                INSERT INTO #proof VALUES (7),(8);
+                RAISERROR('test error', 16, 4);
+                SELECT CAST(99999999999999999999999999999999999999 AS decimal(38,0)) AS n;
+                """, interactive: true);
+            var messages = events.OfType<ServerMessage>().ToArray();
+            Assert.Contains(messages, m => m.MessageClass == "count" && m.Number == 2);
+            Assert.Contains(messages, m => m.MessageClass == "error" && m.State == 4 && m.Line == 3);
+            var page = Assert.Single(events.OfType<RowsPage>());
+            Assert.Equal(new string('9', 38), Assert.IsType<DriverDecimal>(page.Cells[0][0]).Value);
+            var next = await ExecuteAsync(session, "SELECT COUNT(*) FROM #proof");
+            Assert.Equal(2, Assert.Single(next.OfType<RowsPage>()).Cells[0][0]);
+            Assert.DoesNotContain(next.OfType<ServerMessage>(), m => m.MessageClass == "count");
         }
 
         [EngineFact]

@@ -51,6 +51,10 @@ namespace Microsoft.SqlTools.Sts2.Drivers.SqlClient
                 {
                     command.CommandTimeout = SqlClientConnectionString.ToProviderSeconds(request.QueryTimeoutMs);
                 }
+                else if (request.Interactive)
+                {
+                    command.CommandTimeout = 0;
+                }
                 // Publish query-local cancellation before ExecStarted. An IDbSession caller is
                 // allowed to cancel as soon as it observes that event; publishing only on the
                 // following iterator move loses that cancellation and can start the command.
@@ -80,8 +84,12 @@ namespace Microsoft.SqlTools.Sts2.Drivers.SqlClient
                     foreach (SqlError error in args.Errors)
                     {
                         pendingMessages.Enqueue(new ServerMessage(
-                            "info", error.Number, error.Class, error.Message,
-                            error.LineNumber > 0 ? error.LineNumber : null));
+                            error.Class > 10 ? "error" : "info", error.Number, error.Class, error.Message,
+                            error.LineNumber > 0 ? error.LineNumber : null)
+                        {
+                            State = request.Interactive ? error.State : null,
+                            Procedure = request.Interactive && !string.IsNullOrEmpty(error.Procedure) ? error.Procedure : null,
+                        });
                     }
                 };
                 // Clear activeQuery in finally so a faulted reader/row read never leaves it
@@ -101,6 +109,13 @@ namespace Microsoft.SqlTools.Sts2.Drivers.SqlClient
                         RegisterProviderCancellation(queryCancellation.Token, command.Cancel);
                     queryCancellation.Token.ThrowIfCancellationRequested();
 
+                    bool previous = connection.FireInfoMessageEventOnUserErrors;
+                    if (request.Interactive)
+                    {
+                        connection.FireInfoMessageEventOnUserErrors = true;
+                        command.StatementCompleted += (_, args) => pendingMessages.Enqueue(
+                            new ServerMessage("count", args.RecordCount, 0, string.Empty, null));
+                    }
                     connection.InfoMessage += onInfoMessage;
                     try
                     {
@@ -156,6 +171,10 @@ namespace Microsoft.SqlTools.Sts2.Drivers.SqlClient
                     finally
                     {
                         connection.InfoMessage -= onInfoMessage;
+                        if (request.Interactive)
+                        {
+                            connection.FireInfoMessageEventOnUserErrors = previous;
+                        }
                     }
                 }
                 finally
@@ -374,6 +393,8 @@ namespace Microsoft.SqlTools.Sts2.Drivers.SqlClient
                                     i,
                                     columns[i].SpatialKind ?? "unknown",
                                     maxCellBytes),
+                            _ when columns[i].Precision > 28 && columns[i].EngineType is "decimal" or "numeric" =>
+                                new DriverDecimal(reader.GetSqlDecimal(i).ToString()),
                             _ => reader.GetValue(i),
                         };
                 }
