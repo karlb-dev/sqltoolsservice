@@ -106,8 +106,8 @@ namespace Microsoft.SqlTools.Sts2.Core
                 {
                     ["forwardOnlyStreaming"] = true,
                     ["oneActiveQueryPerConnection"] = true,
-                    ["redactedReplay"] = true,
-                    ["exportLog"] = true, // v2/diagnostics.exportLog is registered and implemented
+                    ["redactedReplay"] = !state.VolatileJournal,
+                    ["exportLog"] = !state.VolatileJournal,
                     ["setCapture"] = true,
                     // STS2-3: query.execute options.maxCellBytes is honored (cells arrive
                     // bounded, oversized cells as truncated wrappers, SPEC §7.7).

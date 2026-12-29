@@ -96,6 +96,9 @@ namespace Microsoft.SqlTools.Sts2.UnitTests.Bootstrap
                 using var response = JsonDocument.Parse(await Frames.ReadFrameAsync(stream, timeout.Token));
                 var journal = response.RootElement.GetProperty("result").GetProperty("journal");
                 Assert.Equal("volatile", journal.GetProperty("storage").GetString());
+                var caps = response.RootElement.GetProperty("result").GetProperty("capabilities");
+                Assert.False(caps.GetProperty("exportLog").GetBoolean());
+                Assert.False(caps.GetProperty("redactedReplay").GetBoolean());
                 Assert.Equal("digest", journal.GetProperty("maxCapture").GetString());
                 await input.Writer.WriteAsync(Frames.Frame(
                     """{"jsonrpc":"2.0","id":2,"method":"v2/diagnostics.exportLog","params":{}}"""), timeout.Token);
