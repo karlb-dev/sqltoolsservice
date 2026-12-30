@@ -110,6 +110,8 @@ await conn.sendRequest("v2/connection.close", { connectionId });
 
 JSON-RPC `error.code` is numeric; the stable identity is `error.data.code` (an `Sts2.*`
 string — see `docs/sts2/CONTRACT.md`). Raw exception strings are never contract.
+When the engine refused a connection, `error.data.server` has its `number`, `severity`,
+`state` and `line`. One code groups many reasons, and the number tells them apart.
 
 ## Export bundles
 

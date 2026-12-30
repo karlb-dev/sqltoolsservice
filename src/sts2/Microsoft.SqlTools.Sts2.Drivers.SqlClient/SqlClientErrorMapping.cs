@@ -21,6 +21,10 @@ namespace Microsoft.SqlTools.Sts2.Drivers.SqlClient
                 {
                     case 18456: // login failed
                     case 18452:
+                    case 18470: // the login is disabled
+                    case 18486: // the login is locked out
+                    case 18487: // the password expired
+                    case 18488: // the password must be changed
                     case 4060:  // cannot open database (often auth/permission)
                         return Sts2ErrorCodes.ConnectionFailedAuth;
                     case -2:    // timeout
@@ -35,7 +39,7 @@ namespace Microsoft.SqlTools.Sts2.Drivers.SqlClient
 
         internal static string ClassifyOpenNumber(int number) => number switch
         {
-            18456 or 18452 or 4060 => Sts2ErrorCodes.ConnectionFailedAuth,
+            18456 or 18452 or 18470 or 18486 or 18487 or 18488 or 4060 => Sts2ErrorCodes.ConnectionFailedAuth,
             -2 => Sts2ErrorCodes.ConnectionFailedTimeout,
             _ => Sts2ErrorCodes.ConnectionFailedNetwork,
         };

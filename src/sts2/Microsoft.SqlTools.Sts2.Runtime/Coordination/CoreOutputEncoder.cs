@@ -43,7 +43,7 @@ namespace Microsoft.SqlTools.Sts2.Runtime.Coordination
             ArgumentNullException.ThrowIfNull(error);
             return JsonDocument.Parse(string.Create(
                 CultureInfo.InvariantCulture,
-                $"{{\"code\":{error.JsonRpcCode},\"message\":{JsonSerializer.Serialize(error.Message)},\"data\":{{\"code\":{JsonSerializer.Serialize(error.DataCode)},\"retryable\":false,\"corr\":{JsonSerializer.Serialize(error.Corr)}}}}}")).RootElement;
+                $"{{\"code\":{error.JsonRpcCode},\"message\":{JsonSerializer.Serialize(error.Message)},\"data\":{{\"code\":{JsonSerializer.Serialize(error.DataCode)},\"retryable\":false,\"corr\":{JsonSerializer.Serialize(error.Corr)}{(error.Server is null ? string.Empty : ",\"server\":" + error.Server)}}}}}")).RootElement;
         }
     }
 }

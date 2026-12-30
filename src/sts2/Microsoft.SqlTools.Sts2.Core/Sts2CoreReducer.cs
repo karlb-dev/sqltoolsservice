@@ -1023,8 +1023,13 @@ namespace Microsoft.SqlTools.Sts2.Core
             string message = status == "canceled"
                 ? "The connection open was canceled."
                 : GetString(envelope.Payload, "message") ?? "Connection failed.";
+            // The stable code groups many reasons. The engine's number tells them apart, for
+            // example a disabled login, a firewall rule and a server that does not answer.
+            string? server = status != "canceled" && envelope.Payload is { } failed && GetRaw(failed, "server", "null") is { } detail && detail != "null"
+                ? detail
+                : null;
             return new CoreDecision(removed,
-                [new RpcErrorOutput(connection.OpenCorr, Sts2JsonRpcCodes.For(code), message, code)]);
+                [new RpcErrorOutput(connection.OpenCorr, Sts2JsonRpcCodes.For(code), message, code) { Server = server }]);
         }
 
         private static CoreDecision DecideDriverCloseResult(CoreState state, CoreEnvelope envelope)

@@ -178,6 +178,8 @@ namespace Microsoft.SqlTools.Sts2.UnitTests.Drivers
 
         [Theory]
         [InlineData(18456, "Sts2.ConnectionFailed.Auth")]
+        [InlineData(18470, "Sts2.ConnectionFailed.Auth")]
+        [InlineData(18487, "Sts2.ConnectionFailed.Auth")]
         [InlineData(-2, "Sts2.ConnectionFailed.Timeout")]
         [InlineData(40, "Sts2.ConnectionFailed.Network")]
         [InlineData(53, "Sts2.ConnectionFailed.Network")]

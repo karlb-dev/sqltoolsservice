@@ -15,7 +15,14 @@ namespace Microsoft.SqlTools.Sts2.Core
     public sealed record RpcResultOutput(string Corr, JsonElement Result) : CoreOutput;
 
     /// <summary>Send a JSON-RPC error (numeric code on the wire, stable identity in DataCode).</summary>
-    public sealed record RpcErrorOutput(string Corr, int JsonRpcCode, string Message, string DataCode) : CoreOutput;
+    public sealed record RpcErrorOutput(string Corr, int JsonRpcCode, string Message, string DataCode) : CoreOutput
+    {
+        /// <summary>
+        /// Raw JSON of the engine's number, severity, state and line when the database engine
+        /// or its client refused the request, otherwise null.
+        /// </summary>
+        public string? Server { get; init; }
+    }
 
     /// <summary>Send a JSON-RPC notification.</summary>
     public sealed record RpcNotifyOutput(string Method, JsonElement Params) : CoreOutput;

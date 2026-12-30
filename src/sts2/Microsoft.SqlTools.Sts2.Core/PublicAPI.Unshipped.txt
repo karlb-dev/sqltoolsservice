@@ -161,6 +161,8 @@ Microsoft.SqlTools.Sts2.Core.RpcErrorOutput.JsonRpcCode.init -> void
 Microsoft.SqlTools.Sts2.Core.RpcErrorOutput.Message.get -> string!
 Microsoft.SqlTools.Sts2.Core.RpcErrorOutput.Message.init -> void
 Microsoft.SqlTools.Sts2.Core.RpcErrorOutput.RpcErrorOutput(string! Corr, int JsonRpcCode, string! Message, string! DataCode) -> void
+Microsoft.SqlTools.Sts2.Core.RpcErrorOutput.Server.get -> string?
+Microsoft.SqlTools.Sts2.Core.RpcErrorOutput.Server.init -> void
 Microsoft.SqlTools.Sts2.Core.RpcNotifyOutput
 Microsoft.SqlTools.Sts2.Core.RpcNotifyOutput.Deconstruct(out string! Method, out System.Text.Json.JsonElement Params) -> void
 Microsoft.SqlTools.Sts2.Core.RpcNotifyOutput.Equals(Microsoft.SqlTools.Sts2.Core.RpcNotifyOutput? other) -> bool

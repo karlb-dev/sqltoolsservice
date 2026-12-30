@@ -134,6 +134,17 @@ namespace Microsoft.SqlTools.Sts2.UnitTests.Runtime
         }
 
         [Fact]
+        public async Task AFailureWithoutAnEngineErrorHasNoServerDetail()
+        {
+            fakeDriver.EnqueueOpen(new FakeOpenBehavior { Outcome = "networkFail" });
+            OutboundRpcMessage error = await RequestAsync("v2/connection.open", OpenPayload("open-network"));
+
+            JsonElement data = error.Body!.Value.GetProperty("data");
+            Assert.Equal("Sts2.ConnectionFailed.Network", data.GetProperty("code").GetString());
+            Assert.False(data.TryGetProperty("server", out _));
+        }
+
+        [Fact]
         public async Task AuthFailureMapsToStableErrorShape()
         {
             fakeDriver.EnqueueOpen(new FakeOpenBehavior { Outcome = "authFail" });
@@ -143,6 +154,8 @@ namespace Microsoft.SqlTools.Sts2.UnitTests.Runtime
             JsonElement body = error.Body!.Value;
             Assert.Equal(-32040, body.GetProperty("code").GetInt32());
             Assert.Equal("Sts2.ConnectionFailed.Auth", body.GetProperty("data").GetProperty("code").GetString());
+            Assert.Equal(18456, body.GetProperty("data").GetProperty("server").GetProperty("number").GetInt32());
+            Assert.Equal(14, body.GetProperty("data").GetProperty("server").GetProperty("severity").GetInt32());
             Assert.Equal(0, secrets.Count); // secret scrubbed on failure too
             Assert.Equal(0, fakeDriver.OpenSessionCount);
         }
