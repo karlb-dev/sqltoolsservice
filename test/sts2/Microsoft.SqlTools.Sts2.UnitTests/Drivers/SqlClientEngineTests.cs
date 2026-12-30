@@ -292,6 +292,70 @@ namespace Microsoft.SqlTools.Sts2.UnitTests.Drivers
             Assert.IsType<ExecCompleted>((await ExecuteAsync(session, "select 2"))[^1]);
         }
 
+        /// <summary>A person sees the steps of a long batch while it runs, also between and inside result sets, and keeps them after a cancellation.</summary>
+        [EngineTheory]
+        [InlineData("DECLARE @t TABLE (n int); INSERT @t VALUES (1),(2); RAISERROR('step', 0, 1) WITH NOWAIT; WAITFOR DELAY '00:00:10';")]
+        [InlineData("SELECT 1 AS n; RAISERROR('step', 0, 1) WITH NOWAIT; WAITFOR DELAY '00:00:10'; SELECT 2 AS n;")]
+        [InlineData("RAISERROR('step', 0, 1) WITH NOWAIT; WAITFOR DELAY '00:00:10'; SELECT 2 AS n;")]
+        public async Task InteractiveMessagesArriveWhileTheBatchRunsAndSurviveACancel(string sql)
+        {
+            var driver = new SqlClientDriver();
+            await using IDbSession session = await driver.OpenAsync(OpenRequest(), CancellationToken.None);
+            using var stop = new CancellationTokenSource();
+            var events = new List<ExecEvent>();
+            var step = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            async Task ConsumeAsync()
+            {
+                await foreach (ExecEvent one in session.ExecuteAsync(new QueryExecuteRequest { QueryId = "q-steps", Sql = sql, Interactive = true }, stop.Token))
+                {
+                    events.Add(one);
+                    if (one is ServerMessage { Text: "step" })
+                    {
+                        step.SetResult();
+                    }
+                }
+            }
+
+            Task consume = ConsumeAsync();
+            await step.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.False(consume.IsCompleted);
+            await stop.CancelAsync();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await consume.WaitAsync(TimeSpan.FromSeconds(5)));
+            if (sql.StartsWith("DECLARE", StringComparison.Ordinal))
+            {
+                Assert.Contains(events.OfType<ServerMessage>(), m => m.MessageClass == "count" && m.Number == 2);
+            }
+            if (sql.StartsWith("SELECT", StringComparison.Ordinal))
+            {
+                Assert.Single(events.OfType<RowsPage>());
+            }
+            Assert.Equal(7, Assert.Single((await ExecuteAsync(session, "SELECT 7 AS n")).OfType<RowsPage>()).Cells[0][0]);
+        }
+
+        /// <summary>A consumer that leaves in the middle of a batch leaves a session that works.</summary>
+        [EngineFact]
+        public async Task AnInteractiveSessionOutlivesAConsumerThatLeaves()
+        {
+            foreach (string sql in new[] { "RAISERROR('step', 0, 1) WITH NOWAIT; WAITFOR DELAY '00:00:20';", "SELECT 1 AS n; RAISERROR('step', 0, 1) WITH NOWAIT; WAITFOR DELAY '00:00:20';" })
+            {
+                var driver = new SqlClientDriver();
+                await using IDbSession session = await driver.OpenAsync(OpenRequest(), CancellationToken.None);
+                async Task LeaveAsync()
+                {
+                    await foreach (ExecEvent one in session.ExecuteAsync(new QueryExecuteRequest { QueryId = "q-left", Sql = sql, Interactive = true }, CancellationToken.None))
+                    {
+                        if (one is ServerMessage { Text: "step" })
+                        {
+                            return;
+                        }
+                    }
+                }
+
+                await LeaveAsync().WaitAsync(TimeSpan.FromSeconds(8));
+                Assert.Equal(7, Assert.Single((await ExecuteAsync(session, "SELECT 7 AS n")).OfType<RowsPage>()).Cells[0][0]);
+            }
+        }
+
         [EngineFact]
         public async Task CancelInterruptsInFlightCommand()
         {

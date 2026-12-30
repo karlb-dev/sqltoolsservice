@@ -6,6 +6,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -78,7 +79,7 @@ namespace Microsoft.SqlTools.Sts2.Drivers.SqlClient
                 // map info messages to ServerMessage). Text passes through verbatim. Queue and
                 // drain at provider/row boundaries so messages hold stream order relative to
                 // result rows as well as result sets.
-                var pendingMessages = new ConcurrentQueue<ServerMessage>();
+                var pendingMessages = new MessageQueue();
                 SqlInfoMessageEventHandler onInfoMessage = (_, args) =>
                 {
                     foreach (SqlError error in args.Errors)
@@ -119,7 +120,36 @@ namespace Microsoft.SqlTools.Sts2.Drivers.SqlClient
                     connection.InfoMessage += onInfoMessage;
                     try
                     {
-                        SqlDataReader reader = await OpenReaderAsync(command, queryCancellation.Token).ConfigureAwait(false);
+                        Task<SqlDataReader> opening = request.Interactive
+                            ? OpenInteractiveReaderAsync(command, queryCancellation.Token)
+                            : OpenReaderAsync(command, queryCancellation.Token);
+                        if (request.Interactive)
+                        {
+                            // A person watches: a message of a long statement goes out while it runs, and
+                            // what arrived goes out before a failure or a cancellation ends the query.
+                            try
+                            {
+                                while (await pendingMessages.WaitAsync(opening).ConfigureAwait(false))
+                                {
+                                    while (pendingMessages.TryDequeue(out ServerMessage? early))
+                                    {
+                                        yield return early;
+                                    }
+                                }
+                                while (!opening.IsCompletedSuccessfully && pendingMessages.TryDequeue(out ServerMessage? last))
+                                {
+                                    yield return last;
+                                }
+                            }
+                            finally
+                            {
+                                if (!opening.IsCompleted && await SettleAsync(opening, explicitCancellation).ConfigureAwait(false))
+                                {
+                                    await (await opening.ConfigureAwait(false)).DisposeAsync().ConfigureAwait(false);
+                                }
+                            }
+                        }
+                        SqlDataReader reader = await opening.ConfigureAwait(false);
                         await using (reader.ConfigureAwait(false))
                         {
                             int resultSetId = 0;
@@ -142,6 +172,7 @@ namespace Microsoft.SqlTools.Sts2.Drivers.SqlClient
                                         request.VectorBinary,
                                         request.SpatialWkb,
                                         pendingMessages,
+                                        request.Interactive,
                                         queryCancellation.Token).ConfigureAwait(false))
                                     {
                                         yield return execEvent;
@@ -152,7 +183,35 @@ namespace Microsoft.SqlTools.Sts2.Drivers.SqlClient
                                 {
                                     totalAffected += reader.RecordsAffected;
                                 }
-                                more = await NextResultAsync(reader, queryCancellation.Token).ConfigureAwait(false);
+                                // The provider can wait for the server inside this call instead of in its task.
+                                Task<bool> next = request.Interactive
+                                    ? Task.Run(() => NextResultAsync(reader, queryCancellation.Token), CancellationToken.None)
+                                    : NextResultAsync(reader, queryCancellation.Token);
+                                if (request.Interactive)
+                                {
+                                    try
+                                    {
+                                        while (await pendingMessages.WaitAsync(next).ConfigureAwait(false))
+                                        {
+                                            while (pendingMessages.TryDequeue(out ServerMessage? early))
+                                            {
+                                                yield return early;
+                                            }
+                                        }
+                                        while (!next.IsCompletedSuccessfully && pendingMessages.TryDequeue(out ServerMessage? last))
+                                        {
+                                            yield return last;
+                                        }
+                                    }
+                                    finally
+                                    {
+                                        if (!next.IsCompleted)
+                                        {
+                                            await SettleAsync(next, explicitCancellation).ConfigureAwait(false);
+                                        }
+                                    }
+                                }
+                                more = await next.ConfigureAwait(false);
                             }
                             while (more);
 
@@ -191,6 +250,60 @@ namespace Microsoft.SqlTools.Sts2.Drivers.SqlClient
             yield return completion;
         }
 
+        /// <summary>
+        /// Ends provider work that the consumer left behind, so that the command and the reader are not
+        /// disposed under it. Returns whether the work succeeded after all.
+        /// </summary>
+        private static async Task<bool> SettleAsync(Task work, CancellationTokenSource stop)
+        {
+            await stop.CancelAsync().ConfigureAwait(false);
+            await work.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            return work.IsCompletedSuccessfully;
+        }
+
+        /// <summary>Messages of the engine in their order, with a way to wait for the next one while the provider works.</summary>
+        private sealed class MessageQueue
+        {
+            private readonly ConcurrentQueue<ServerMessage> messages = new();
+            private TaskCompletionSource arrived = NewSignal();
+
+            internal bool IsEmpty => messages.IsEmpty;
+
+            internal void Enqueue(ServerMessage message)
+            {
+                messages.Enqueue(message);
+                Volatile.Read(ref arrived).TrySetResult();
+            }
+
+            internal bool TryDequeue([NotNullWhen(true)] out ServerMessage? message) => messages.TryDequeue(out message);
+
+            /// <summary>
+            /// Waits while the work goes on. True means that a message is there and the work still goes on. False means
+            /// that the work ended.
+            /// </summary>
+            internal async ValueTask<bool> WaitAsync(Task work)
+            {
+                while (!work.IsCompleted)
+                {
+                    TaskCompletionSource signal = Volatile.Read(ref arrived);
+                    if (!messages.IsEmpty)
+                    {
+                        return true;
+                    }
+                    if (signal.Task.IsCompleted)
+                    {
+                        // The message of this signal is gone already. One that comes between these lines is seen above.
+                        Interlocked.CompareExchange(ref arrived, NewSignal(), signal);
+                        continue;
+                    }
+                    await Task.WhenAny(work, signal.Task).ConfigureAwait(false);
+                }
+                return false;
+            }
+
+            private static TaskCompletionSource NewSignal() => new(TaskCreationOptions.RunContinuationsAsynchronously);
+        }
+
         private static async Task<SqlDataReader> OpenReaderAsync(SqlCommand command, CancellationToken cancellationToken)
         {
             try
@@ -199,6 +312,37 @@ namespace Microsoft.SqlTools.Sts2.Drivers.SqlClient
                 // pump already does) and large values can STREAM — bounded
                 // prefix + streaming digest instead of full materialization.
                 return await command.ExecuteReaderAsync(System.Data.CommandBehavior.SequentialAccess, cancellationToken).ConfigureAwait(false);
+            }
+            catch (SqlException ex)
+            {
+                throw ClassifyQueryFailure(ex, cancellationToken);
+            }
+        }
+
+        /// <summary>
+        /// Opens the reader of a query that a person can stop. ExecuteReaderAsync sends no attention once the
+        /// server has flushed a message, such as RAISERROR WITH NOWAIT, so a cancellation waits for the end of
+        /// the batch (https://github.com/dotnet/SqlClient/issues/4424). The call that blocks has no such state.
+        /// It gets a thread of its own, because a statement can take hours.
+        /// </summary>
+        private static async Task<SqlDataReader> OpenInteractiveReaderAsync(SqlCommand command, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            Task<SqlDataReader> opening = Task.Factory.StartNew(
+                () => command.ExecuteReader(System.Data.CommandBehavior.SequentialAccess),
+                CancellationToken.None,
+                TaskCreationOptions.LongRunning,
+                TaskScheduler.Default);
+            await ((Task)opening.WaitAsync(cancellationToken)).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            while (!opening.IsCompleted)
+            {
+                // The provider forgets a cancellation that comes before the call has begun, so it is repeated.
+                _ = Task.Run(command.Cancel, CancellationToken.None);
+                await Task.WhenAny(opening, Task.Delay(50, CancellationToken.None)).ConfigureAwait(false);
+            }
+            try
+            {
+                return await opening.ConfigureAwait(false);
             }
             catch (SqlException ex)
             {
@@ -227,7 +371,8 @@ namespace Microsoft.SqlTools.Sts2.Drivers.SqlClient
             int maxCellBytes,
             bool vectorBinary,
             bool spatialWkb,
-            ConcurrentQueue<ServerMessage> pendingMessages,
+            MessageQueue pendingMessages,
+            bool interactive,
             [EnumeratorCancellation] CancellationToken cancellationToken)
         {
             ColumnReadPlan columnPlan = await ReadColumnsAsync(reader, spatialWkb, cancellationToken).ConfigureAwait(false);
@@ -261,6 +406,14 @@ namespace Microsoft.SqlTools.Sts2.Drivers.SqlClient
                     rowOffset += partialPage.Count;
                     pageSeq++;
                 }
+                foreach (ExecEvent message in Messages())
+                {
+                    yield return message;
+                }
+            }
+
+            IEnumerable<ExecEvent> Messages()
+            {
                 while (pendingMessages.TryDequeue(out ServerMessage? message))
                 {
                     yield return message;
@@ -269,7 +422,22 @@ namespace Microsoft.SqlTools.Sts2.Drivers.SqlClient
 
             while (true)
             {
-                bool hasRow = await ReadRowAsync(reader, cancellationToken).ConfigureAwait(false);
+                Task<bool> reading = ReadRowAsync(reader, cancellationToken);
+                if (interactive && !reading.IsCompletedSuccessfully)
+                {
+                    await ((Task)reading).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+                    if (!reading.IsCompletedSuccessfully)
+                    {
+                        // What arrived goes out before the end. A page needs credit, which a cancelled query
+                        // does not get anymore, and a message needs none.
+                        IEnumerable<ExecEvent> last = cancellationToken.IsCancellationRequested ? Messages() : FlushRowsThenMessages();
+                        foreach (ExecEvent lastEvent in last)
+                        {
+                            yield return lastEvent;
+                        }
+                    }
+                }
+                bool hasRow = await reading.ConfigureAwait(false);
                 if (!hasRow)
                 {
                     break;

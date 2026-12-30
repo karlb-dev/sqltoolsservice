@@ -231,7 +231,8 @@ namespace Microsoft.SqlTools.Sts2.Runtime.Effects
                     WriteNonFinite(writer, d);
                     return;
                 case float f when float.IsFinite(f):
-                    writer.WriteNumberValue((double)f);
+                    // Its own shortest digits: 0.1 and not the digits of the nearest double. It reads back as the same value.
+                    writer.WriteNumberValue(f);
                     return;
                 case float f:
                     WriteNonFinite(writer, f);

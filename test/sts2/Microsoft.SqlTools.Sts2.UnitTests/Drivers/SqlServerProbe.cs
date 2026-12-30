@@ -81,6 +81,18 @@ namespace Microsoft.SqlTools.Sts2.UnitTests.Drivers
         }
     }
 
+    /// <summary>Discovery-time skip for optional real-engine tests with several inputs.</summary>
+    internal sealed class EngineTheoryAttribute : TheoryAttribute
+    {
+        public EngineTheoryAttribute()
+        {
+            if (!SqlServerProbe.Available && !SqlServerProbe.Required)
+            {
+                Skip = SqlServerProbe.SkipReason;
+            }
+        }
+    }
+
     /// <summary>Discovery-time skip for optional real-engine tests.</summary>
     internal sealed class EngineFactAttribute : FactAttribute
     {
